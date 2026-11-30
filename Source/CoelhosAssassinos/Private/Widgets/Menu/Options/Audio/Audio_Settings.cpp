@@ -4,6 +4,7 @@
 #include "Components/TextBlock.h"
 #include "Components/CheckBox.h"
 #include "Components/Slider.h"
+#include "Components/Button.h"
 
 void UAudio_Settings::Init()
 {
@@ -28,6 +29,8 @@ void UAudio_Settings::Init()
 	CB_Actors->OnCheckStateChanged.AddDynamic(this, &UAudio_Settings::OnActorsMuteChange);
 	CB_Effects->OnCheckStateChanged.AddDynamic(this, &UAudio_Settings::OnEffectsMuteChange);
 
+	Btn_Apply->OnClicked.AddDynamic(this, &UAudio_Settings::OnBtnApplyClicked);
+
 	Slider_Music->SetValue(SettingsData->Volume_Music);
 	Slider_Actors->SetValue(SettingsData->Volume_Actors);
 	Slider_Effects->SetValue(SettingsData->Volume_Effects);
@@ -48,11 +51,9 @@ void UAudio_Settings::Init()
 
 void UAudio_Settings::OnMusicValueChange(float NewValue)
 {
-	Slider_Music->SetValue(NewValue);
-
 	TB_MusicVolume->SetText(FText::FromString(FString::Printf(TEXT("%.0f%%"), NewValue)));
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Music, NewValue);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Music, NewValue / 100.f, 1.f, 0.f);
 
 	SettingsData->Volume_Music = NewValue;
 }
@@ -65,7 +66,7 @@ void UAudio_Settings::OnMusicMuteChange(bool bIsChecked)
 		CB_MuteAll->SetCheckedState(ECheckBoxState::Unchecked);
 	}
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, (bIsChecked) ? Slider_Music->GetValue() : 0.f);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Music, (bIsChecked) ? 0.f : Slider_Music->GetValue() / 100.f, 1.f, 0.f);
 	SettingsData->bMusicIsMuted = bIsChecked;
 
 	ActiveDesactveSound(Slider_Music, TB_MusicVolume, CB_Music, bIsChecked);
@@ -79,11 +80,9 @@ void UAudio_Settings::OnMusicMuteChange(bool bIsChecked)
 
 void UAudio_Settings::OnActorsValueChange(float NewValue)
 {
-	Slider_Actors->SetValue(NewValue);
-
 	TB_ActorsVolume->SetText(FText::FromString(FString::Printf(TEXT("%.0f%%"), NewValue)));
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, NewValue);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, NewValue / 100.f, 1.f, 0.f);
 
 	SettingsData->Volume_Actors = NewValue;
 }
@@ -96,7 +95,7 @@ void UAudio_Settings::OnActorsMuteChange(bool bIsChecked)
 		CB_MuteAll->SetCheckedState(ECheckBoxState::Unchecked);
 	}
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, (bIsChecked) ? Slider_Actors->GetValue() : 0.f);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, (bIsChecked) ? 0.f : Slider_Actors->GetValue() / 100.f, 1.f, 0.f);
 	SettingsData->bActorsIsMuted = bIsChecked;
 
 	ActiveDesactveSound(Slider_Actors, TB_ActorsVolume, CB_Actors, bIsChecked);
@@ -110,11 +109,9 @@ void UAudio_Settings::OnActorsMuteChange(bool bIsChecked)
 
 void UAudio_Settings::OnEffectsValueChange(float NewValue)
 {
-	Slider_Effects->SetValue(NewValue);
-
 	TB_EffectsVolume->SetText(FText::FromString(FString::Printf(TEXT("%.0f%%"), NewValue)));
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Effects, NewValue);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Effects, NewValue / 100.f, 1.f, 0.f);
 
 	SettingsData->Volume_Effects = NewValue;
 }
@@ -127,7 +124,7 @@ void UAudio_Settings::OnEffectsMuteChange(bool bIsChecked)
 		CB_MuteAll->SetCheckedState(ECheckBoxState::Unchecked);
 	}
 
-	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Actors, (bIsChecked) ? Slider_Effects->GetValue() : 0.f);
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Target, SC_Effects, (bIsChecked) ? 0.f : Slider_Effects->GetValue() / 100.f, 1.f, 0.f);
 	SettingsData->bEffectsIsMuted = bIsChecked;
 
 	ActiveDesactveSound(Slider_Effects, TB_EffectsVolume, CB_Effects, bIsChecked);
@@ -162,6 +159,11 @@ void UAudio_Settings::ActiveDesactveSound(USlider* Slider, UTextBlock* Text, UCh
 		Slider->SetIsEnabled(true);
 		Text->SetIsEnabled(true);
 	}
+}
+
+void UAudio_Settings::OnBtnApplyClicked()
+{
+	UGameplayStatics::PushSoundMixModifier(this, SM_Target);
 }
 
 void UAudio_Settings::NativeDestruct()

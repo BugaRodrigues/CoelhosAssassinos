@@ -22,8 +22,6 @@ void AEspinhos::OnBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* Othe
 
 	if (ACharacter* Character = Cast<ACharacter>(OtherActor))
 	{
-		//Character->LaunchCharacter(FVector(0.f, 0.f, 500.f), false, true);
-
 		UGameplayStatics::ApplyDamage(OtherActor, 1.f, nullptr, this, UDamageType::StaticClass());
 	}
 }

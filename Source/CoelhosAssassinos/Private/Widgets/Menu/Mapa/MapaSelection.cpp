@@ -1,9 +1,9 @@
 #include "Widgets/Menu/Mapa/MapaSelection.h"
 #include "Widgets/Menu/Mapa/Button_MapaSelection.h"
 #include "Interface/SaveGame/Interface_SaveGame.h"
-#include "Components/CanvasPanelSlot.h"
-#include "Components/CanvasPanel.h"
+#include "Components/ScrollBoxSlot.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/ScrollBox.h"
 #include "Components/Button.h"
 
 void UMapaSelection::NativeConstruct()
@@ -25,12 +25,11 @@ void UMapaSelection::SetLevelsButtons()
 	FName MapaReferencia = (GameData->Mapa_Atual.IsNone()) ? GameData->Mapa_Inicial : GameData->Mapa_Atual;
 
 	UButton_MapaSelection* Btn_Mapa;
-	UCanvasPanelSlot* Canvas;
 
 	double PosX = 100.;
 	int32 Index = 1, Inversor = 1;
 
-	for (FName Mapa : Mapas)
+	for (const FName Mapa : Mapas)
 	{
 		Btn_Mapa = CreateWidget<UButton_MapaSelection>(this, Class_Btn_Mapa);
 		if (!Btn_Mapa) return;
@@ -51,10 +50,33 @@ void UMapaSelection::SetLevelsButtons()
 			Btn_Mapa->StateLevel = ELevelState::Bloqueado;
 		}
 
-		Canvas = MainCanvas->AddChildToCanvas(Btn_Mapa);
-		Canvas->SetAnchors(FAnchors(0.f, .5f));
-		Canvas->SetAlignment(FVector2D(1., .5));
-		Canvas->SetPosition(FVector2D(PosX += 225., 100 * (Inversor *= -1)));
+		Sc_MainPanel->AddChild(Btn_Mapa);
+	}
+
+	SetLayoutButtons(Sc_MainPanel->GetAllChildren());
+}
+
+void UMapaSelection::SetLayoutButtons(const TArray<UWidget*>& Childs)
+{
+	UScrollBoxSlot* Sc_Slot;
+
+	for (int32 i = 0; i < Childs.Num(); i++)
+	{
+		Sc_Slot = Cast<UScrollBoxSlot>(Childs[i]->Slot);
+		if (!Sc_Slot) return;
+
+		Sc_Slot->SetHorizontalAlignment(HAlign_Center);
+
+		if (!i)
+		{
+			Sc_Slot->SetPadding(FMargin(50.f, 0.f, 50.f, 400.f));
+			Sc_Slot->SetVerticalAlignment(VAlign_Top);
+		}
+		else 
+		{
+			Sc_Slot->SetPadding(FMargin(50.f, 0.f, 50.f, 100.f));
+			Sc_Slot->SetVerticalAlignment((i % 2 == 0) ? VAlign_Top : VAlign_Bottom);
+		}
 	}
 }
 

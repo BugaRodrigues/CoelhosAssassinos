@@ -6,11 +6,25 @@ void UMain_Game_Instance::Init()
 {
 	Super::Init();
 
-	if (!Class_GameSave || !Class_GameSave) return;
+	if (!Class_GameSave) return;
 
 	LoadSave(false);
 
 	LoadSettings(false);
+}
+
+void UMain_Game_Instance::OnStart()
+{
+	Super::OnStart();
+
+	if (SM_Main && SettingsData)
+	{
+		ApplyAudioSettings(Sc_Actors, SettingsData->Volume_Actors, SettingsData->bActorsIsMuted);
+		ApplyAudioSettings(Sc_Effects, SettingsData->Volume_Effects, SettingsData->bEffectsIsMuted);
+		ApplyAudioSettings(Sc_Music, SettingsData->Volume_Music, SettingsData->bMusicIsMuted);
+
+		UGameplayStatics::PushSoundMixModifier(this, SM_Main);
+	}
 }
 
 #pragma region ------- Save Game -------
@@ -196,4 +210,13 @@ void UMain_Game_Instance::AddSavingAndLoadingWidget(bool bIsSaving)
 			SavingAndLoading_Widget->SetIsSaving(bIsSaving);
 		}
 	}
+}
+
+void UMain_Game_Instance::ApplyAudioSettings(USoundClass* Sc, float Volume, bool bMuted)
+{
+	const bool bSilence = SettingsData->bIsMutedAll || bMuted;
+
+	const float FinalVolume = bSilence ? 0.f : FMath::Clamp(Volume / 100.f, 0.f, 1.f);
+
+	UGameplayStatics::SetSoundMixClassOverride(this, SM_Main, Sc, bSilence ? 0.f : FinalVolume, 1.f, 0.f);
 }

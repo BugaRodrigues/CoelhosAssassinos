@@ -16,6 +16,8 @@ class COELHOSASSASSINOS_API ACpp_Player : public APaperCharacter
 
 			virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+			void LandOnEnemy(AActor* Enemy);
+
 		protected:
 			virtual void BeginPlay() override;
 
@@ -79,7 +81,7 @@ class COELHOSASSASSINOS_API ACpp_Player : public APaperCharacter
 			int32 Vida;
 
 			UPROPERTY()
-			class APlayer_Controller* Pc;
+			TObjectPtr<class APlayer_Controller> Pc;
 
 			UPROPERTY()
 			TObjectPtr<class UMaterialInstanceDynamic> Mat_Inst_Dynamic;

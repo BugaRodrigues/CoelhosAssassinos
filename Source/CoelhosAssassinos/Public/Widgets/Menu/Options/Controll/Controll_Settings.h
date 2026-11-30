@@ -91,6 +91,8 @@ class COELHOSASSASSINOS_API UControll_Settings : public UUserWidget
 			UPROPERTY(EditAnywhere, Category = "Input")
 			FName Jump_Secundary;
 
+			bool bAtivou;
+
 	#pragma endregion
 	
 };

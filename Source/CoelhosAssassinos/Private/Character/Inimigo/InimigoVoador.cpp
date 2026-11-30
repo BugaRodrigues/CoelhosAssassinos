@@ -1,17 +1,20 @@
 #include "Character/Inimigo/InimigoVoador.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Character/Player/Cpp_Player.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SplineComponent.h"
 #include "PaperZDAnimationComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
+#include "PaperFlipbookComponent.h"
 #include "Kismet/GameplayStatics.h"
 
 AInimigoVoador::AInimigoVoador()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
+	Vida = 2;
 	PatrolDistance = 500.f;
 	PatrolSpeed = 600.f;
 	ChaseSpeed = 1200.f;
@@ -28,8 +31,11 @@ AInimigoVoador::AInimigoVoador()
 
 	Comp_Audio = CreateDefaultSubobject<UAudioComponent>(TEXT("Componente Audio"));
 	Comp_Audio->SetupAttachment(RootComponent);
-	Comp_Audio->bAutoActivate = false;
-	Comp_Audio->bOverrideAttenuation = true;
+
+	GetCharacterMovement()->SetPlaneConstraintEnabled(true);
+	GetCharacterMovement()->SetPlaneConstraintAxisSetting(EPlaneConstraintAxisSetting::X);
+	GetCharacterMovement()->SetPlaneConstraintOrigin(FVector(-1.f, 0.f, 0.f));
+	GetCharacterMovement()->bSnapToPlaneAtStart = true;
 
 	Tags.Add("Inimigo");
 }
@@ -37,6 +43,8 @@ AInimigoVoador::AInimigoVoador()
 void AInimigoVoador::BeginPlay()
 {
 	Super::BeginPlay();
+
+	Mat_Inst_Dynamic = CreateMaterial();
 
 	Direction = GetRootComponent()->GetRelativeRotation().Yaw > 0 ? 1 : -1;
 
@@ -72,6 +80,88 @@ void AInimigoVoador::Tick(float DeltaTime)
 		default:
 			break;
 	}
+}
+
+void AInimigoVoador::OnInimigoBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (OtherActor && OtherActor != this)
+	{
+		if (ACpp_Player* const CppPlayer = Cast<ACpp_Player>(OtherActor))
+		{
+			const float PlayerZ = CppPlayer->GetActorLocation().Z - CppPlayer->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EnemyZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+
+			if (PlayerZ >= EnemyZ)
+			{
+				UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
+
+				EnemyState = EEnemyState::Returning;
+			}
+			else
+			{
+				CppPlayer->LandOnEnemy(this);
+			}
+		}
+		else
+		{
+			Direction *= -1;
+		}
+	}
+}
+
+void AInimigoVoador::OnSeePlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
+{
+	if (OtherActor && OtherActor != this && !bIsFollowingPlayer)
+	{
+		if (!OtherActor->ActorHasTag("Player")) return;
+
+		PlaySound(SB_SawPlayer);
+
+		bIsFollowingPlayer = true;
+
+		Player = OtherActor;
+
+		EnemyState = EEnemyState::Chase;
+
+		GetWorldTimerManager().SetTimer(TH_StopSeePlayer, [this]() 
+		{ 
+			EnemyState = EEnemyState::Returning; 
+			bIsFollowingPlayer = false; 
+		}, 2.f, false);
+	}
+}
+
+float AInimigoVoador::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	Vida--;
+
+	if (Vida <= 0)
+	{
+		GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_Falling);
+
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+		GetWorldTimerManager().SetTimer(TH_Morte, [this]() { Destroy(); }, 5.f, false);
+
+		return 0.f;
+	}
+
+	if (IsValid(Mat_Inst_Dynamic))
+	{
+		Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor(.17f, .13f, 0.f));
+
+		GetWorldTimerManager().SetTimerForNextTick([this] ()
+		{
+			if (IsValid(Mat_Inst_Dynamic))
+			{
+				Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor::White);
+			}
+		});
+	}
+
+	return DamageAmount;
 }
 
 void AInimigoVoador::HandlePatrol(float DeltaTime)
@@ -133,54 +223,11 @@ void AInimigoVoador::HandleReturning(float DeltaTime)
 	}
 }
 
-void AInimigoVoador::OnInimigoBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
-{
-	if (OtherActor && OtherActor != this)
-	{
-		if (!OtherActor->ActorHasTag("Player")) return;
-
-		if (OtherActor->GetActorLocation().Z < GetActorLocation().Z + (GetCapsuleComponent()->GetScaledCapsuleHalfHeight() / 2))
-		{
-			UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
-
-			EnemyState = EEnemyState::Returning;
-		}
-		else
-		{
-			GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-
-			GetWorldTimerManager().SetTimerForNextTick([this]()
-			{
-				GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-			});
-		}
-
-	}
-}
-
-void AInimigoVoador::OnSeePlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
-{
-	if (OtherActor && OtherActor != this && !bIsFollowingPlayer)
-	{
-		if (!OtherActor->ActorHasTag("Player")) return;
-
-		PlaySound(SB_SawPlayer);
-
-		bIsFollowingPlayer = true;
-
-		Player = OtherActor;
-
-		EnemyState = EEnemyState::Chase;
-
-		GetWorldTimerManager().SetTimer(TH_StopSeePlayer, [this]() { EnemyState = EEnemyState::Returning; bIsFollowingPlayer = false; }, 2.f, false);
-	}
-}
-
 void AInimigoVoador::SetSeeingPlayerCollision()
 {
 	FHitResult HitResult;
 	
-	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, OriginalLocation, OriginalLocation + FVector(0.f, 0.f, -2500.f), ECC_WorldStatic, QueryParams);
+	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, OriginalLocation, OriginalLocation - FVector(0.f, 0.f, 2500.f), ECC_WorldStatic, QueryParams);
 
 	if (bHit)
 	{
@@ -195,8 +242,8 @@ void AInimigoVoador::SetSeeingPlayerCollision()
 
 		FVector CurrentExtent = Comp_BoxCollision->GetUnscaledBoxExtent();
 
-		Comp_BoxCollision->SetBoxExtent(FVector(CurrentExtent.X, CurrentExtent.Y, HitResult.Distance / 2));
-		Comp_BoxCollision->SetRelativeLocation(FVector(0.f, 0.f, -HitResult.Distance / 2));
+		Comp_BoxCollision->SetBoxExtent(FVector(CurrentExtent.X, CurrentExtent.Y, (HitResult.Distance - 50.f) / 2));
+		Comp_BoxCollision->SetRelativeLocation(FVector(0.f, 0.f, -(HitResult.Distance + 50.f) / 2));
 	}
 }
 
@@ -207,3 +254,17 @@ void AInimigoVoador::PlaySound(USoundBase* Sound)
 	Comp_Audio->SetSound(Sound);
 	Comp_Audio->Play();
 };
+
+const TObjectPtr<UMaterialInstanceDynamic> AInimigoVoador::CreateMaterial()
+{
+	if (GetSprite()->GetMaterial(0))
+	{
+		UMaterialInterface* const BaseMaterial = GetSprite()->GetMaterial(0);
+
+		if (BaseMaterial)
+		{
+			return GetSprite()->CreateDynamicMaterialInstance(0, BaseMaterial);
+		}
+	}
+	return nullptr;
+}

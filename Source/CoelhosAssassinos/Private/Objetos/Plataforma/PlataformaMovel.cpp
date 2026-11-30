@@ -8,7 +8,7 @@
 
 APlataformaMovel::APlataformaMovel()
 {
-	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bCanEverTick = false;
 
 	CurrentDistance = 0.f;
 	MovementSpeed = 5.f;
@@ -43,32 +43,40 @@ void APlataformaMovel::BeginPlay()
 		Comp_Audio->SetSound(SB_Base);
 		Comp_Audio->Play();
 	}
+
+	LastTime = GetWorld()->GetTimeSeconds();
+
+	GetWorldTimerManager().SetTimer(TH_Movement, this, &APlataformaMovel::Move, 1.f / 60.f, true);
 }
 
-void APlataformaMovel::Tick(float DeltaTime)
+void APlataformaMovel::Move()
 {
-	Super::Tick(DeltaTime);
-
 	if (!Comp_Spline || !bCanMove) return;
+
+	const double Now = GetWorld()->GetTimeSeconds();
+	const float DeltaTime = Now - LastTime;
+	LastTime = Now;
 
 	CurrentDistance += (MovementSpeed * DeltaTime) * Direction;
 
-	if (CurrentDistance >= SplineLenght)
+	if (CurrentDistance >= SplineLenght || CurrentDistance <= 0.f)
 	{
-		CurrentDistance = SplineLenght;
-		Direction = -1;
+		CurrentDistance = FMath::Clamp(CurrentDistance, 0.f, SplineLenght);
+		Direction *= -1;
 		bCanMove = false;
 
-		GetWorldTimerManager().SetTimer(TH_Esperar, this, &APlataformaMovel::Esperar, 1.f);
-	}
-	else if (CurrentDistance <= 0.f)
-	{
-		CurrentDistance = 0.f;
-		Direction = 1;
-		bCanMove = false;
-
+		GetWorldTimerManager().PauseTimer(TH_Movement);
 		GetWorldTimerManager().SetTimer(TH_Esperar, this, &APlataformaMovel::Esperar, 1.f);
 	}
 
 	Comp_BoxCollision->SetWorldLocation(Comp_Spline->GetLocationAtDistanceAlongSpline(CurrentDistance, ESplineCoordinateSpace::World));
+}
+
+void APlataformaMovel::Esperar()
+{
+	bCanMove = true;
+
+	LastTime = GetWorld()->GetTimeSeconds();
+
+	GetWorldTimerManager().UnPauseTimer(TH_Movement);
 }

@@ -14,14 +14,12 @@ class COELHOSASSASSINOS_API ACoelhoZumbi : public APaperCharacter
 		public:
 			ACoelhoZumbi();
 
-			//virtual void Tick(float DeltaTime) override;
+			virtual void Tick(float DeltaTime) override;
 
 			//virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 		protected:
 			virtual void BeginPlay() override;
-
-			void Move();
 
 			UFUNCTION()
 			void OnEndCollisionChao(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex);
@@ -38,6 +36,8 @@ class COELHOSASSASSINOS_API ACoelhoZumbi : public APaperCharacter
 			virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
 
 			void PlaySound(USoundBase* Sound);
+
+			const TObjectPtr<class UMaterialInstanceDynamic> CreateMaterial();
 
 	#pragma endregion
 
@@ -59,10 +59,10 @@ class COELHOSASSASSINOS_API ACoelhoZumbi : public APaperCharacter
 			TObjectPtr<class UPaperZDAnimationComponent> Comp_Animation;
 
 			UPROPERTY(EditAnywhere, category = "Stats")
-			float Vida;
+			int32 Vida;
 
 			UPROPERTY(EditAnywhere, category = "Stats")
-			float Velocidade;
+			double Velocidade;
 
 			UPROPERTY(EditAnywhere, Category = "Sound")
 			TObjectPtr<USoundBase> SB_Dano;
@@ -73,12 +73,13 @@ class COELHOSASSASSINOS_API ACoelhoZumbi : public APaperCharacter
 			UPROPERTY()
 			TObjectPtr<class UMaterialInstanceDynamic> Mat_Inst_Dynamic;
 
-			float Direction;
+			int32 Direction;
 
 			bool bCanMove;
 
 			struct FTimerHandle TH_Morte;
 			struct FTimerHandle TH_Move;
+			struct FTimerHandle TH_Parou;
 
 	#pragma endregion
 

@@ -11,13 +11,13 @@ class COELHOSASSASSINOS_API APlayer_Controller : public APlayerController
 	
 	#pragma region Functions
 		public:
-			void AddOrRemoveMenuVida(bool bAddOrRemove);
+			void AddOrRemoveMenuVida(bool bAddOrRemove = true);
 
 			void UpdateVida(int32 NewVida);
 
-			void AddMenuPause();
+			void AddOrRemoveMenuPause(bool bAddOrRemove = true);
 
-			void AddOrRemoveImc(bool bAddorRemove);
+			void AddOrRemoveImc(bool bAddOrRemove = true);
 
 			void PlaySound(USoundBase* Sound);
 

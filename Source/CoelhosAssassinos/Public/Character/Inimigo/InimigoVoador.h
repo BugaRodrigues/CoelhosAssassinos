@@ -35,6 +35,9 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 			UFUNCTION()
 			void OnSeePlayer(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult);
 
+			UFUNCTION()
+			virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
 			void SetSeeingPlayerCollision();
 
 			void HandlePatrol(float DeltaTime);
@@ -44,6 +47,8 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 			void HandleChase(float DeltaTime);
 
 			void PlaySound(USoundBase* Sound);
+
+			const TObjectPtr<class UMaterialInstanceDynamic> CreateMaterial();
 
 	#pragma endregion
 
@@ -60,6 +65,9 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 
 			UPROPERTY(EditAnywhere)
 			TObjectPtr<class UPaperZDAnimationComponent> Comp_Animation;
+
+			UPROPERTY(EditAnywhere, Category = "State")
+			int32 Vida;
 
 			UPROPERTY(EditAnywhere, Category = "State")
 			FVector OriginalLocation;
@@ -79,6 +87,9 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 			UPROPERTY(EditAnywhere, Category = "Sound")
 			TObjectPtr<USoundBase> SB_Returning;
 
+			UPROPERTY()
+			TObjectPtr<class UMaterialInstanceDynamic> Mat_Inst_Dynamic;
+
 			EEnemyState EnemyState;
 
 			int32 Direction;
@@ -88,6 +99,7 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 			bool bIsFollowingPlayer;
 
 			struct FTimerHandle TH_StopSeePlayer;
+			struct FTimerHandle TH_Morte;
 
 			struct FCollisionQueryParams QueryParams;
 

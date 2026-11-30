@@ -18,6 +18,8 @@ class COELHOSASSASSINOS_API UMapaSelection : public UUserWidget
 		private:
 			void SetLevelsButtons();
 
+			void SetLayoutButtons(const TArray<UWidget*>& Childs);
+
 			UFUNCTION()
 			void OnClicked_BtnVoltar();
 
@@ -33,7 +35,7 @@ class COELHOSASSASSINOS_API UMapaSelection : public UUserWidget
 			TObjectPtr<class UButton> Btn_Voltar;
 
 			UPROPERTY(Meta = (BindWidget))
-			TObjectPtr<class UCanvasPanel> MainCanvas;
+			TObjectPtr<class UScrollBox> Sc_MainPanel;
 
 			UPROPERTY(EditAnywhere)
 			TSubclassOf<class UButton_MapaSelection> Class_Btn_Mapa;

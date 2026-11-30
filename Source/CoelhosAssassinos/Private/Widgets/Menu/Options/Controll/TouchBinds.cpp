@@ -12,7 +12,7 @@ void UTouchBinds::NativeConstruct()
 #if PLATFORM_ANDROID || PLATFORM_IOS || WITH_EDITOR
 	Super::NativeConstruct();
 
-	if (APlayer_Controller* Pc = Cast<APlayer_Controller>(GetOwningPlayer()))
+	if (APlayer_Controller* const Pc = Cast<APlayer_Controller>(GetOwningPlayer()))
 	{
 		Pc->AddOrRemoveImc(true);
 	}
@@ -96,6 +96,10 @@ void UTouchBinds::SetButtonInterfacePosition(UWidget* Widget, FVector2D NewPosit
 void UTouchBinds::OnBTN_VoltarClicked()
 {
 #if PLATFORM_ANDROID || PLATFORM_IOS || WITH_EDITOR
+	if (APlayer_Controller* const Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
+	{
+		Pc->ActivateTouchInterface(TouchInterface);
+	}
 	RemoveFromParent();
 #endif
 }
@@ -104,7 +108,7 @@ void UTouchBinds::NativeDestruct()
 {
 	Super::NativeDestruct();
 #if PLATFORM_ANDROID || PLATFORM_IOS || WITH_EDITOR
-	if (APlayer_Controller* Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
+	if (APlayer_Controller* const Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
 	{
 		Pc->AddOrRemoveImc(false);
 	}

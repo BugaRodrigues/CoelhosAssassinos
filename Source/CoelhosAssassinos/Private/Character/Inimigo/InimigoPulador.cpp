@@ -2,6 +2,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/CapsuleComponent.h"
+#include "Character/Player/Cpp_Player.h"
 #include "PaperZDAnimationComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -13,6 +14,7 @@ AInimigoPulador::AInimigoPulador()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+	Vida = 3;
 	Velocidade = 150.f;
 	AlturaDoPulo = 225.f;
 
@@ -27,8 +29,11 @@ AInimigoPulador::AInimigoPulador()
 
 	Comp_Audio = CreateDefaultSubobject<UAudioComponent>(TEXT("Componente Audio"));
 	Comp_Audio->SetupAttachment(RootComponent);
-	Comp_Audio->bAutoActivate = false;
-	Comp_Audio->bOverrideAttenuation = true;
+
+	GetCharacterMovement()->SetPlaneConstraintEnabled(true);
+	GetCharacterMovement()->SetPlaneConstraintAxisSetting(EPlaneConstraintAxisSetting::X);
+	GetCharacterMovement()->SetPlaneConstraintOrigin(FVector(-1.f, 0.f, 0.f));
+	GetCharacterMovement()->bSnapToPlaneAtStart = true;
 
 	Tags.Add("Inimigo");
 }
@@ -42,6 +47,7 @@ void AInimigoPulador::BeginPlay()
 	BoxRotation = GetActorQuat();
 	CollisionParams.AddIgnoredActor(this);
 	CollisionShape = FCollisionShape::MakeBox(BoxExtent);
+	Mat_Inst_Dynamic = CreateMaterial();
 
 	SetDirectionRotation(Direction);
 
@@ -54,9 +60,12 @@ void AInimigoPulador::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, A
 	{
 		PlaySound(SB_Land);
 
-		if (OtherActor->ActorHasTag("Player"))
+		if (ACpp_Player* const Player = Cast<ACpp_Player>(OtherActor))
 		{
-			if (OtherActor->GetActorLocation().Z < GetActorLocation().Z + (GetCapsuleComponent()->GetScaledCapsuleHalfHeight() / 2))
+			const float PlayerZ = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EnemyZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+
+			if (PlayerZ >= EnemyZ)
 			{
 				Target = ETargetJump::Player;
 
@@ -68,12 +77,7 @@ void AInimigoPulador::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, A
 			}
 			else
 			{
-				GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-
-				GetWorldTimerManager().SetTimerForNextTick([this] 
-				{
-					GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-				});
+				Player->LandOnEnemy(this);
 			}
 		}
 		else
@@ -89,6 +93,41 @@ void AInimigoPulador::OnParedeBeginOverlap(UPrimitiveComponent* OverlappedCompon
 	{
 		SetDirectionRotation(Direction *= -1);
 	}
+}
+
+float AInimigoPulador::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
+	Vida--;
+
+	if (Vida <= 0)
+	{
+		const FVector Scale = GetSprite()->GetRelativeScale3D();
+
+		GetSprite()->SetRelativeScale3D(FVector(2., Scale.Y, .2));
+
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+		GetWorldTimerManager().SetTimer(TH_Morte, [this]() { Destroy(); }, 2.f, false);
+
+		return 0.f;
+	}
+
+	if (IsValid(Mat_Inst_Dynamic))
+	{
+		Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor(.17f, .13f, 0.f));
+
+		GetWorldTimerManager().SetTimerForNextTick([this] ()
+		{
+			if (IsValid(Mat_Inst_Dynamic))
+			{
+				Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor::White);
+			}
+		});
+	}
+
+	return DamageAmount;
 }
 
 void AInimigoPulador::Jump()
@@ -158,6 +197,20 @@ void AInimigoPulador::PlaySound(USoundBase* Sound)
 	Comp_Audio->SetSound(Sound);
 	Comp_Audio->Play();
 };
+
+const TObjectPtr<UMaterialInstanceDynamic> AInimigoPulador::CreateMaterial()
+{
+	if (GetSprite()->GetMaterial(0))
+	{
+		UMaterialInterface* const BaseMaterial = GetSprite()->GetMaterial(0);
+
+		if (BaseMaterial)
+		{
+			return GetSprite()->CreateDynamicMaterialInstance(0, BaseMaterial);
+		}
+	}
+	return nullptr;
+}
 
 void AInimigoPulador::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {

@@ -21,6 +21,11 @@ ACpp_Player::ACpp_Player()
 
 	Comp_Animation = CreateDefaultSubobject<UPaperZDAnimationComponent>(TEXT("Animation Component"));
 
+	GetCharacterMovement()->SetPlaneConstraintEnabled(true);
+	GetCharacterMovement()->SetPlaneConstraintAxisSetting(EPlaneConstraintAxisSetting::X);
+	GetCharacterMovement()->SetPlaneConstraintOrigin(FVector(-1.f, 0.f, 0.f));
+	GetCharacterMovement()->bSnapToPlaneAtStart = true;
+
 	Tags.Add(FName("Player"));
 }
 
@@ -35,6 +40,7 @@ void ACpp_Player::BeginPlay()
 
 	Pc->AddOrRemoveMenuVida(true);
 	Pc->AddOrRemoveImc(true);
+	Pc->SetAudioListenerAttenuationOverride(GetRootComponent(), FVector::ZeroVector);
 
 	CreateDynamicMaterial();
 }
@@ -81,7 +87,7 @@ float ACpp_Player::TakeDamage(float DamageAmount, FDamageEvent const& DamageEven
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Pc->AddOrRemoveImc(false);
 
-	FName MapaName = FName(GetWorld()->GetName());
+	const FName MapaName = FName(GetWorld()->GetName());
 	float TempoDeQueda = ((-2.f * (750.f * 2)) / GetCharacterMovement()->GetGravityZ()) + 0.2f;
 
 	TWeakObjectPtr<ACpp_Player> WeakThis(this);
@@ -122,22 +128,21 @@ void ACpp_Player::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 
-	if (Hit.GetActor() && !Pc)
+	if (Hit.GetActor() && Pc)
 	{
 		bCanJump = true;
 
-		if (!Hit.GetActor()->ActorHasTag("Inimigo")) 
-		{ 
-			Pc->PlaySound(SB_Land);
-			return; 
-		}
-
-		Pc->PlaySound(SB_LandOnEnemy);
-
-		LaunchCharacter(FVector(0.f, 0.f, 750.f), false, true);
-
-		UGameplayStatics::ApplyDamage(Hit.GetActor(), 1, GetController(), this, UDamageType::StaticClass());
+		Pc->PlaySound(SB_Land);
 	}
+}
+
+void ACpp_Player::LandOnEnemy(AActor* Enemy)
+{
+	if (Pc) Pc->PlaySound(SB_LandOnEnemy);
+
+	LaunchCharacter(FVector(0.f, 0.f, 750.f), false, true);
+
+	UGameplayStatics::ApplyDamage(Enemy, 1, GetController(), this, UDamageType::StaticClass());
 }
 
 void ACpp_Player::Move(const FInputActionValue& Value)
@@ -151,7 +156,7 @@ void ACpp_Player::Move(const FInputActionValue& Value)
 
 void ACpp_Player::StartJump()
 {
-	if (!Pc && !bCanJump) return;
+	if (!Pc || !bCanJump) return;
 
 	bCanJump = false;
 
@@ -169,7 +174,7 @@ void ACpp_Player::PauseMenu()
 {
 	if (!Pc) return;
 
-	Pc->AddMenuPause();
+	Pc->AddOrRemoveMenuPause();
 }
 
 void ACpp_Player::CreateDynamicMaterial()

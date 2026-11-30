@@ -1,5 +1,6 @@
 #include "Character/Controller/Player/Player_Controller.h"
 #include "Interface/SaveGame/Interface_SaveGame.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Widgets/Contador/ContadorDeVida.h"
 #include "Widgets/Menu/Pause/MenuPause.h"
 #include "EnhancedInputSubsystems.h"
@@ -42,19 +43,55 @@ void APlayer_Controller::UpdateVida(int32 NewVida)
 	ContadorVida->SetVida(NewVida);
 }
 
-void APlayer_Controller::AddMenuPause()
+void APlayer_Controller::AddOrRemoveMenuPause(bool bAddOrRemove)
 {
-	if (!MenuPauseClass) return;
+	if (bAddOrRemove)
+	{
+		if (MenuPause && MenuPause->IsInViewport()) return;
 
-	MenuPause = CreateWidget<UMenuPause>(this, MenuPauseClass);
-	if (!MenuPause) return;
+		if (!MenuPauseClass) return;
 
-	MenuPause->AddToViewport();
+		if (!MenuPause)
+		{
+			MenuPause = CreateWidget<UMenuPause>(this, MenuPauseClass);
+			if (!MenuPause) return;
+		}
+
+		AddOrRemoveImc(false);
+		AddOrRemoveMenuVida(false);
+
+		MenuPause->AddToViewport(5);
+		UGameplayStatics::SetGamePaused(this, true);
+		SetShowMouseCursor(true);
+
+		FInputModeUIOnly InputMode;
+		InputMode.SetWidgetToFocus(MenuPause->TakeWidget());
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		SetInputMode(InputMode);
+	}
+	else
+	{
+		if (MenuPause && MenuPause->IsInViewport()) MenuPause->RemoveFromParent();
+
+		UGameplayStatics::SetGamePaused(this, false);
+
+		SetShowMouseCursor(false);
+
+		SetInputMode(FInputModeGameOnly());
+		UWidgetBlueprintLibrary::SetFocusToGameViewport();
+
+		AddOrRemoveImc(true);
+		AddOrRemoveMenuVida(true);
+
+		MenuPause = nullptr;
+	}
 }
 
 void APlayer_Controller::AddOrRemoveImc(bool bAddorRemove)
 {
 	if (!MappingContext && !TouchInterface) return;
+
+	FDebug::DumpStackTraceToLog(ELogVerbosity::Warning);
 
 	UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
 	if (!Subsystem) return;
@@ -62,9 +99,24 @@ void APlayer_Controller::AddOrRemoveImc(bool bAddorRemove)
 	FModifyContextOptions Options;
 	Options.bNotifyUserSettings = true;
 
-	(bAddorRemove) ? Subsystem->AddMappingContext(MappingContext, 0, Options) : Subsystem->RemoveMappingContext(MappingContext);
+	if (bAddorRemove)
+	{
+		Subsystem->AddMappingContext(MappingContext, 0, Options);
+	}
+	else
+	{
+		Subsystem->RemoveMappingContext(MappingContext);
+	}
+
 	#if PLATFORM_ANDROID || PLATFORM_IOS || WITH_EDITOR
-		ActivateTouchInterface(bAddorRemove ? TouchInterface : nullptr);
+		if (VirtualJoystick.IsValid())
+		{
+			SetVirtualJoystickVisibility(bAddorRemove);
+		}
+		else
+		{
+			ActivateTouchInterface(TouchInterface);
+		}
 	#endif
 }
 
@@ -81,11 +133,12 @@ void APlayer_Controller::ReiniciarMapa()
 			Interface_SaveGame->SaveGame(true, GameData);
 
 			TWeakObjectPtr<APlayer_Controller> WeakThis(this);
-			Interface_SaveGame->OnSaveGameComplete.BindLambda([WeakThis]
+			FName MapName = GameData->Mapa_Inicial;
+			Interface_SaveGame->OnSaveGameComplete.BindLambda([WeakThis, MapName]
 			{
-				if (!WeakThis.IsValid()) return;
+				if (!WeakThis.IsValid() || MapName.IsNone()) return;
 
-				WeakThis->AddOrRemoveMenuVida(true);
+				UGameplayStatics::OpenLevel(WeakThis.Get(), MapName);
 			});
 		}
 	}

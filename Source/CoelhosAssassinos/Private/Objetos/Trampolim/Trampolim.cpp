@@ -1,4 +1,5 @@
 #include "Objetos/Trampolim/Trampolim.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h" 
 #include "Kismet/GameplayStatics.h"
@@ -35,8 +36,6 @@ ATrampolim::ATrampolim()
 
 	Comp_Audio = CreateDefaultSubobject<UAudioComponent>(TEXT("Componente Audio"));
 	Comp_Audio->SetupAttachment(RootComponent);
-	Comp_Audio->bAutoActivate = false;
-	Comp_Audio->bOverrideAttenuation = true;
 }
 
 void ATrampolim::BeginPlay()
@@ -48,15 +47,16 @@ void ATrampolim::BeginPlay()
 
 void ATrampolim::OnJumpAreaOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (APaperCharacter* PaperCharacter = Cast<APaperCharacter>(OtherActor))
+	if (APaperCharacter* const PaperCharacter = Cast<APaperCharacter>(OtherActor))
 	{
-		if (PaperCharacter->GetVelocity().Z < 0.f)
+		const float PlayerZ = PaperCharacter->GetActorLocation().Z - PaperCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		const float TrampolimZ = Comp_BoxCollision->GetComponentLocation().Z;
+
+		if (PlayerZ >= TrampolimZ)
 		{
 			PaperCharacter->LaunchCharacter(FVector(0.f, 0.f, LaunchForce), false, true);
 
 			Comp_PaperFlipbook->PlayFromStart();
-
-			Comp_Audio->Play();
 		}
 	}
 }

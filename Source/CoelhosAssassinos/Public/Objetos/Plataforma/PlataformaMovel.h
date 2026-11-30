@@ -14,12 +14,14 @@ class COELHOSASSASSINOS_API APlataformaMovel : public AActor
 		public:	
 			APlataformaMovel();
 
-			virtual void Tick(float DeltaTime) override;
+			//virtual void Tick(float DeltaTime) override;
 
 		protected:
 			virtual void BeginPlay() override;
 
-			void Esperar() { bCanMove = true; };
+			void Esperar();
+
+			void Move();
 
 	#pragma endregion
 
@@ -47,13 +49,13 @@ class COELHOSASSASSINOS_API APlataformaMovel : public AActor
 			TObjectPtr<USoundBase> SB_Base;
 
 			float CurrentDistance;
+			float SplineLenght;
 
 			int32 Direction;
 
-			float SplineLenght;
+			double LastTime;
 
 			struct FTimerHandle TH_Movement;
-
 			struct FTimerHandle TH_Esperar;
 
 			bool bCanMove;

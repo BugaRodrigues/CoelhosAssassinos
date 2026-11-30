@@ -23,7 +23,10 @@ void UTouchOptions::OnBTN_RemapBindsClicked()
 	TArray<UUserWidget*> FoundWidgets;
 	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(), FoundWidgets, UUserWidget::StaticClass(), true);
 
-	if (FoundWidgets.IsValidIndex(0)) FoundWidgets[0]->SetVisibility(ESlateVisibility::Collapsed);
+	for (UUserWidget* Widget : FoundWidgets)
+	{
+		if (Widget->GetName().Contains(TEXT("Menu"))) Widget->SetVisibility(ESlateVisibility::Collapsed);
+	}
 #endif
 }
 
@@ -38,7 +41,10 @@ void UTouchOptions::OnTouchBindsDestruct()
 	TArray<UUserWidget*> FoundWidgets;
 	UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(), FoundWidgets, UUserWidget::StaticClass(), true);
 
-	if (FoundWidgets.IsValidIndex(0)) FoundWidgets[0]->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	for (UUserWidget* Widget : FoundWidgets)
+	{
+		if (Widget->GetName().Contains(TEXT("Menu"))) Widget->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
 #endif
 }
 

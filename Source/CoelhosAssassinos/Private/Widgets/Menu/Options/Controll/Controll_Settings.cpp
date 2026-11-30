@@ -17,9 +17,11 @@ void UControll_Settings::Init()
 
 	SetIsEnabled(true);
 
-	if (APlayer_Controller* Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
+	if (APlayer_Controller* const Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
 	{
 		Pc->AddOrRemoveImc(true);
+
+		bAtivou = true;
 	}
 
 	SetCurrentBinds(MoveLeft, KS_MoveLeft);
@@ -110,10 +112,15 @@ void UControll_Settings::SetCurrentBinds(FName ActionName, TObjectPtr<UInputKeyS
 void UControll_Settings::NativeDestruct()
 {
 	Super::NativeDestruct();
+
 #if PLATFORM_DESKTOP
-	if (APlayer_Controller* Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
+	if (bAtivou)
 	{
-		Pc->AddOrRemoveImc(false);
+		if (APlayer_Controller* const Pc = Cast<APlayer_Controller>(UGameplayStatics::GetPlayerController(this, 0)))
+		{
+			Pc->AddOrRemoveImc(false);
+		}
+		bAtivou = false;
 	}
 
 	KS_MoveLeft->OnKeySelected.RemoveAll(this);

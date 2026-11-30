@@ -38,6 +38,9 @@ class COELHOSASSASSINOS_API UAudio_Settings : public UUserWidget
 
 			void ActiveDesactveSound(class USlider* Slider, class UTextBlock* Text, class UCheckBox* Check, bool bIsOn);
 
+			UFUNCTION()
+			void OnBtnApplyClicked();
+
 			virtual void NativeDestruct() override;
 
 	#pragma endregion
@@ -76,6 +79,9 @@ class COELHOSASSASSINOS_API UAudio_Settings : public UUserWidget
 
 			UPROPERTY(meta = (BindWidget))
 			TObjectPtr<class UCheckBox> CB_MuteAll;
+
+			UPROPERTY(meta = (BindWidget))
+			TObjectPtr<class UButton> Btn_Apply;
 
 			UPROPERTY(EditAnywhere, Category = "Sound | Mix")
 			TObjectPtr<class USoundMix> SM_Target;

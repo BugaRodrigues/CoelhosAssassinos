@@ -1,6 +1,8 @@
 #include "Character/Inimigo/CoelhoZumbi.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/CapsuleComponent.h"
+#include "Character/Player/Cpp_Player.h"
 #include "Components/AudioComponent.h"
 #include "PaperZDAnimationComponent.h"
 #include "Components/BoxComponent.h" 
@@ -10,10 +12,10 @@
 
 ACoelhoZumbi::ACoelhoZumbi()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
-	Vida = 20.f;
-	Velocidade = 300.f;
+	Vida = 2;
+	Velocidade = 300.;
 	bCanMove = true;
 
 	SetRootComponent(GetCapsuleComponent());
@@ -31,8 +33,11 @@ ACoelhoZumbi::ACoelhoZumbi()
 
 	Comp_Audio = CreateDefaultSubobject<UAudioComponent>(TEXT("Componente Audio"));
 	Comp_Audio->SetupAttachment(RootComponent);
-	Comp_Audio->bAutoActivate = false;
-	Comp_Audio->bOverrideAttenuation = true;
+
+	GetCharacterMovement()->SetPlaneConstraintEnabled(true);
+	GetCharacterMovement()->SetPlaneConstraintAxisSetting(EPlaneConstraintAxisSetting::X);
+	GetCharacterMovement()->SetPlaneConstraintOrigin(FVector(-1.f, 0.f, 0.f));
+	GetCharacterMovement()->bSnapToPlaneAtStart = true;
 
 	Tags.Add(FName("Inimigo"));
 }
@@ -43,28 +48,15 @@ void ACoelhoZumbi::BeginPlay()
 
 	Direction = GetRootComponent()->GetRelativeRotation().Yaw > 0 ? 1 : -1;
 
-	#pragma region Create Dynamic Material
-
-		if (GetSprite()->GetMaterial(0))
-		{
-			UMaterialInterface* BaseMaterial = GetSprite()->GetMaterial(0);
-
-			if (BaseMaterial)
-			{
-				Mat_Inst_Dynamic = GetSprite()->CreateDynamicMaterialInstance(0, BaseMaterial);
-			}
-		}
-
-	#pragma endregion
-
-	GetWorldTimerManager().SetTimer(TH_Move, this, &ACoelhoZumbi::Move, 1.f, true);
+	Mat_Inst_Dynamic = CreateMaterial();
 }
 
-void ACoelhoZumbi::Move()
+void ACoelhoZumbi::Tick(float DeltaTime)
 {
-	if (!bCanMove) return;
-
-	AddMovementInput(FVector(0.f, Velocidade * Direction, 0.f));
+	if (bCanMove)
+	{
+		AddMovementInput(FVector(0., Direction, 0.), Velocidade);
+	}
 }
 
 void ACoelhoZumbi::OnEndCollisionChao(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex)
@@ -95,41 +87,42 @@ void ACoelhoZumbi::OnInimigoBeginOverlap(UPrimitiveComponent* OverlappedComp, AA
 {
 	if (OtherActor && OtherActor != this)
 	{
-		if (!OtherActor->ActorHasTag("Player")) return;
-
-		if (OtherActor->GetActorLocation().Z < GetActorLocation().Z + (GetCapsuleComponent()->GetScaledCapsuleHalfHeight() / 2))
+		if (ACpp_Player* const Player = Cast<ACpp_Player>(OtherActor))
 		{
-			UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
+			const float PlayerZ = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EneymZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 
-			bCanMove = false;
-
-			GetWorldTimerManager().SetTimer(TH_Move, [this] () { bCanMove = true; }, .75f, false);
-		}
-		else
-		{
-			GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
-
-			GetWorldTimerManager().SetTimerForNextTick([this]()
+			if (PlayerZ >= EneymZ)
 			{
-				GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
-			});
+				UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
+
+				bCanMove = false;
+
+				GetWorldTimerManager().SetTimer(TH_Parou, [this] () { bCanMove = true; }, .75f, false);
+			}
+			else
+			{
+				Player->LandOnEnemy(this);
+			}
 		}
 	}
 }
 
 float ACoelhoZumbi::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
 {
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+
 	PlaySound(SB_Dano);
 
-	Vida -= DamageAmount;
+	Vida--;
 
 	bCanMove = false;
 
 	if (Vida <= 0.f)
 	{
-		FVector Scale = GetSprite()->GetRelativeScale3D();
+		const FVector Scale = GetSprite()->GetRelativeScale3D();
 
-		GetSprite()->SetRelativeScale3D(FVector(Scale.X, .1f, Scale.Z));
+		GetSprite()->SetRelativeScale3D(FVector(2., Scale.Y, .2));
 
 		Comp_Box_Chao->DestroyComponent();
 		Comp_Box_Parede->DestroyComponent();
@@ -137,15 +130,7 @@ float ACoelhoZumbi::TakeDamage(float DamageAmount, FDamageEvent const& DamageEve
 
 		GetWorldTimerManager().SetTimer(TH_Morte, this, &ACoelhoZumbi::Morreu, 1.f);
 		
-		GetWorldTimerManager().SetTimerForNextTick([this]()
-		{
-			if (IsValid(Mat_Inst_Dynamic))
-			{
-				Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor::White);
-			}
-		});
-
-		return DamageAmount;
+		return 0.f;
 	}
 
 	if (IsValid(Mat_Inst_Dynamic))
@@ -157,14 +142,11 @@ float ACoelhoZumbi::TakeDamage(float DamageAmount, FDamageEvent const& DamageEve
 			if (IsValid(Mat_Inst_Dynamic))
 			{
 				Mat_Inst_Dynamic->SetVectorParameterValue(TEXT("Cor"), FLinearColor::White);
+
+				bCanMove = true;
 			}
 		});
 	}
-
-	GetWorldTimerManager().SetTimerForNextTick([this]()
-	{
-		bCanMove = true;
-	});
 
 	return DamageAmount;
 }
@@ -182,4 +164,18 @@ void ACoelhoZumbi::PlaySound(USoundBase* Sound)
 
 	Comp_Audio->SetSound(Sound);
 	Comp_Audio->Play();
-};
+}
+
+const TObjectPtr<UMaterialInstanceDynamic> ACoelhoZumbi::CreateMaterial()
+{
+	if (GetSprite()->GetMaterial(0))
+	{
+		UMaterialInterface* const BaseMaterial = GetSprite()->GetMaterial(0);
+
+		if (BaseMaterial)
+		{
+			return GetSprite()->CreateDynamicMaterialInstance(0, BaseMaterial);
+		}
+	}
+	return nullptr;
+}

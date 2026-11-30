@@ -31,6 +31,8 @@ class COELHOSASSASSINOS_API UMain_Game_Instance : public UGameInstance, public I
 			virtual USettings_Save* GetSettingsData() override { return SettingsData; };
 
 		private:
+			virtual void OnStart() override;
+
 			void OnAsyncSaveGameComplete(const FString& SlotName, const int32 UserIndex, bool bSuccess);
 
 			void OnAsyncSaveSettingsComplete(const FString& SlotName, const int32 UserIndex, bool bSuccess);
@@ -40,6 +42,8 @@ class COELHOSASSASSINOS_API UMain_Game_Instance : public UGameInstance, public I
 			void OnAsyncLoadSettingsComplete(const FString& SlotName, int32 UserIndex, USaveGame* LoadedSettings);
 
 			void AddSavingAndLoadingWidget(bool bIsSaving);
+
+			void ApplyAudioSettings(USoundClass* Sc, float Volume, bool bMuted);
 
 	#pragma endregion
 
@@ -69,6 +73,18 @@ class COELHOSASSASSINOS_API UMain_Game_Instance : public UGameInstance, public I
 
 			UPROPERTY()
 			TObjectPtr<class USaving_E_Loading> SavingAndLoading_Widget;
+
+			UPROPERTY(EditAnywhere, Category = "Sound | Mix")
+			TObjectPtr<class USoundMix> SM_Main;
+
+			UPROPERTY(EditAnywhere, Category = "Sound | Class")
+			TObjectPtr<class USoundClass> Sc_Music;
+
+			UPROPERTY(EditAnywhere, Category = "Sound | Class")
+			TObjectPtr<class USoundClass> Sc_Actors;
+
+			UPROPERTY(EditAnywhere, Category = "Sound | Class")
+			TObjectPtr<class USoundClass> Sc_Effects;
 
 	#pragma endregion
 };

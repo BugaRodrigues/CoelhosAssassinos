@@ -36,6 +36,9 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 		protected:
 			virtual void BeginPlay() override;
 
+			UFUNCTION()
+			virtual float TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
 			void Jump();
 
 			bool VerificarSeTemChao();
@@ -43,6 +46,8 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 			void SetDirectionRotation(int32 NewDirection);
 
 			void PlaySound(USoundBase* Sound);
+
+			const TObjectPtr<class UMaterialInstanceDynamic> CreateMaterial();
 
 	#pragma endregion
 
@@ -53,6 +58,9 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 		protected:
 			UPROPERTY(EditAnywhere)
 			TObjectPtr<class UBoxComponent> Comp_ParedeCollision;
+
+			UPROPERTY(EditAnywhere, Category = "Stats")
+			int32 Vida;
 
 			UPROPERTY(EditAnywhere, Category = "Stats")
 			float Velocidade;
@@ -72,6 +80,9 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 			UPROPERTY(EditAnywhere, Category = "Sound")
 			TObjectPtr<USoundBase> SB_Land;
 
+			UPROPERTY()
+			TObjectPtr<class UMaterialInstanceDynamic> Mat_Inst_Dynamic;
+
 			int32 Direction;
 
 			float DistanciaDoPulo;
@@ -87,8 +98,11 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 
 			struct FTimerHandle TH_Jump;
 			struct FTimerHandle TH_AnimJump;
+			struct FTimerHandle TH_Morte;
+
 			struct FCollisionQueryParams CollisionParams;
 			struct FCollisionShape CollisionShape;
+
 			struct FHitResult HitResult;
 
 	#pragma endregion
