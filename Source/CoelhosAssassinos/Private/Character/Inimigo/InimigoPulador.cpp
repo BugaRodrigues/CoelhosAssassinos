@@ -17,6 +17,7 @@ AInimigoPulador::AInimigoPulador()
 	Vida = 3;
 	Velocidade = 150.f;
 	AlturaDoPulo = 225.f;
+	StompTolerance = 10.f;
 
 	SetRootComponent(GetCapsuleComponent());
 	GetCapsuleComponent()->OnComponentBeginOverlap.AddDynamic(this, &AInimigoPulador::OnBeginOverlap);
@@ -62,10 +63,10 @@ void AInimigoPulador::OnBeginOverlap(UPrimitiveComponent* OverlappedComponent, A
 
 		if (ACpp_Player* const Player = Cast<ACpp_Player>(OtherActor))
 		{
-			const float PlayerZ = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-			const float EnemyZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float PlayerFeet = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EnemyHead = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - StompTolerance;
 
-			if (PlayerZ >= EnemyZ)
+			if (PlayerFeet <= EnemyHead)
 			{
 				Target = ETargetJump::Player;
 

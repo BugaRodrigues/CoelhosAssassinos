@@ -18,6 +18,7 @@ AInimigoVoador::AInimigoVoador()
 	PatrolDistance = 500.f;
 	PatrolSpeed = 600.f;
 	ChaseSpeed = 1200.f;
+	StompTolerance = 10.f;
 	bIsFollowingPlayer = false;
 
 	SetRootComponent(GetCapsuleComponent());
@@ -88,10 +89,10 @@ void AInimigoVoador::OnInimigoBeginOverlap(UPrimitiveComponent* OverlappedCompon
 	{
 		if (ACpp_Player* const CppPlayer = Cast<ACpp_Player>(OtherActor))
 		{
-			const float PlayerZ = CppPlayer->GetActorLocation().Z - CppPlayer->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-			const float EnemyZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float PlayerFeet = CppPlayer->GetActorLocation().Z - CppPlayer->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EnemyHead = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - StompTolerance;
 
-			if (PlayerZ >= EnemyZ)
+			if (PlayerFeet <= EnemyHead)
 			{
 				UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
 

@@ -59,6 +59,9 @@ class COELHOSASSASSINOS_API AInimigoPulador : public APaperCharacter
 			UPROPERTY(EditAnywhere)
 			TObjectPtr<class UBoxComponent> Comp_ParedeCollision;
 
+			UPROPERTY(EditAnywhere, category = "Combat")
+			float StompTolerance;
+
 			UPROPERTY(EditAnywhere, Category = "Stats")
 			int32 Vida;
 

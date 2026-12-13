@@ -17,6 +17,7 @@ ACoelhoZumbi::ACoelhoZumbi()
 	Vida = 2;
 	Velocidade = 300.;
 	bCanMove = true;
+	StompTolerance = 10.f;
 
 	SetRootComponent(GetCapsuleComponent());
 	GetCapsuleComponent()->OnComponentBeginOverlap.AddDynamic(this, &ACoelhoZumbi::OnInimigoBeginOverlap);
@@ -89,10 +90,10 @@ void ACoelhoZumbi::OnInimigoBeginOverlap(UPrimitiveComponent* OverlappedComp, AA
 	{
 		if (ACpp_Player* const Player = Cast<ACpp_Player>(OtherActor))
 		{
-			const float PlayerZ = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-			const float EneymZ = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float PlayerFeet = Player->GetActorLocation().Z - Player->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const float EnemyHead = GetActorLocation().Z + GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - StompTolerance;
 
-			if (PlayerZ >= EneymZ)
+			if (PlayerFeet <= EnemyHead)
 			{
 				UGameplayStatics::ApplyDamage(OtherActor, 1.f, GetController(), this, UDamageType::StaticClass());
 

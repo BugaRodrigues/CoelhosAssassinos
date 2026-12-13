@@ -35,14 +35,7 @@ ATrampolim::ATrampolim()
 	Comp_Box_JumpArea->OnComponentBeginOverlap.AddDynamic(this, &ATrampolim::OnJumpAreaOverlap);
 
 	Comp_Audio = CreateDefaultSubobject<UAudioComponent>(TEXT("Componente Audio"));
-	Comp_Audio->SetupAttachment(RootComponent);
-}
-
-void ATrampolim::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (SB_Jumping) Comp_Audio->SetSound(SB_Jumping);
+	Comp_Audio->SetupAttachment(GetRootComponent());
 }
 
 void ATrampolim::OnJumpAreaOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
@@ -56,7 +49,7 @@ void ATrampolim::OnJumpAreaOverlap(UPrimitiveComponent* OverlappedComp, AActor* 
 		{
 			PaperCharacter->LaunchCharacter(FVector(0.f, 0.f, LaunchForce), false, true);
 
-			Comp_PaperFlipbook->PlayFromStart();
+			Comp_Audio->Play();
 		}
 	}
 }

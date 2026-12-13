@@ -66,6 +66,9 @@ class COELHOSASSASSINOS_API AInimigoVoador : public APaperCharacter
 			UPROPERTY(EditAnywhere)
 			TObjectPtr<class UPaperZDAnimationComponent> Comp_Animation;
 
+			UPROPERTY(EditAnywhere, category = "Combat")
+			float StompTolerance;
+
 			UPROPERTY(EditAnywhere, Category = "State")
 			int32 Vida;
 
